@@ -18,7 +18,7 @@
     "@biom3/react": "catalog:react",
     "@emotion/react": "catalog:react",
     "@imtbl/checkout-sdk": "workspace:*",
-    "@imtbl/checkout-widgets": "workspace:*",
+    "@imtbl/checkout-widgets": "^2.24.10",
     "@imtbl/config": "workspace:*",
     "@imtbl/orderbook": "workspace:*",
     "@imtbl/passport": "workspace:*",

@@ -16,7 +16,6 @@ packages:
   - "packages/internal/generated-clients"
   - "packages/checkout/sdk"
   - "packages/checkout/sample-app"
-  - "packages/checkout/widgets-lib"
   - "packages/blockchain-data/sdk"
   - "packages/audience/core"
   - "packages/audience/pixel"
@@ -83,6 +82,16 @@ overrides:
   responselike: ^2.0.0
   "@openzeppelin/contracts@3.4.1-solc-0.7-2": 3.4.2
   "@openzeppelin/contracts@3.4.2-solc-0.7": 3.4.2
+  # The sample app uses the published checkout widgets (released from
+  # immutable/play); type them against this workspace's SDK packages so the
+  # Checkout it creates is the one the widgets expect. The widgets' runtime
+  # bundle carries its own copies, so this only affects types.
+  "@imtbl/checkout-widgets>@imtbl/bridge-sdk": "workspace:*"
+  "@imtbl/checkout-widgets>@imtbl/checkout-sdk": "workspace:*"
+  "@imtbl/checkout-widgets>@imtbl/config": "workspace:*"
+  "@imtbl/checkout-widgets>@imtbl/cryptofiat": "workspace:*"
+  "@imtbl/checkout-widgets>@imtbl/dex-sdk": "workspace:*"
+  "@imtbl/checkout-widgets>@imtbl/passport": "workspace:*"
 
 # Intentional peer mismatches (React 19 + TS 6/7 ahead of some libs)
 peerDependencyRules:

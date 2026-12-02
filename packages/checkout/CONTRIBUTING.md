@@ -3,7 +3,7 @@
 ## Table of Contents
 
 - [Checkout SDK Quick Start Guide](#checkout-sdk-quick-start-guide)
-- [Widgets Library Quick Start Guide](#widgets-library-quick-start-guide)
+- [Widgets](#widgets)
   - [Widgets Development Locally](#widgets-development-locally)
 - [Project structure](#project-structure)
 
@@ -41,66 +41,9 @@ Generate Typescript API documentation (viewable in the newly generated docs fold
 pnpm docs
 ```
 
-### Widgets Library Quick Start Guide
+### Widgets
 
-All commands below need to be run in the context of the `checkout-widgets` package in the `./widgets-lib` folder unless specified otherwise. Read more about context [here](../../README.md#context).
-
-Running in `dev` mode (widgets-lib depends upon checkout-sdk):
-
-```bash
-# Run the Checkout SDK first
-# Context: checkout-sdk in ./sdk
-pnpm start:dev
-
-# Run the Widgets Library in a new terminal
-# Context: checkout-widgets in ./widgets-lib
-pnpm start
-```
-
-Running the Checkout Sample App (widgets + SDK method playgrounds) with hot reloading:
-
-```bash
-# Run the above two commands first
-# ...
-
-# Run the Sample App in a new terminal
-# Context: checkout-sample-app in ./sample-app
-pnpm start
-```
-
-Open http://localhost:3000 — use `/sdk` for Checkout SDK methods, or the widget links for Commerce Widgets.
-
-**Read more about running locally below.**
-
-#### Widgets Development Locally
-
-When you develop locally, the sample-app installs and imports the widgets as an es module. `import { WidgetsFactory} from '@imtbl/checkout-widgets'` This helps local development with hot reloading. (it takes a lot longer to rebuild and minify a browser bundle).
-
-In production however, the widgets-lib package is built as a browser bundle and is dynamically included in the DOM when you call `await checkout.widgets()`.
-
-To test this setup locally and force the widgets bundle to be loaded from `localhost` you will need to run
-
-```bash
-# Run the Checkout SDK first in local dev mode
-# Context: checkout-sdk in ./sdk
-pnpm start:local
-```
-
-```bash
-# Build the Widgets Library in a new terminal in local mode
-# Context: checkout-widgets in ./widgets-lib
-pnpm build:local
-```
-
-```bash
-# Run the Sample App in a new terminal
-# Context: checkout-sample-app in ./sample-app
-pnpm start
-```
-
-You will then need to make sure that you replace your creation of a `new WidgetsFactory()` with a call to `await checkout.widgets()` within the sample app. This will pull in the built widgets.js bundle dynamically, but from your local filesystem.
-
-In a production release, this script is loaded from a CDN. We are currently using `https://cdn.jsdelivr.net/npm/@imtbl/sdk/dist/browser/checkout/widgets.js`
+The widgets (`@imtbl/checkout-widgets`) live in [immutable/play](https://github.com/immutable/play/tree/main/packages/checkout-widgets) and release from there. `checkout.widgets()` loads the newest widgets release in the SDK's major version from jsDelivr, so the widgets must keep working with any checkout instance of that major: SDK changes the widgets depend on ship here first. The sample app uses the published widgets package.
 
 ### Project structure
 
@@ -109,7 +52,6 @@ In a production release, this script is loaded from a CDN. We are currently usin
       │
       ├── sdk - Checkout SDK
       │
-      ├── widgets-lib - Commerce Widgets
       │
       ├── sample-app - Sample app for Checkout SDK methods and Commerce Widgets
       │
