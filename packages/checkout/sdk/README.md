@@ -15,7 +15,7 @@ The Checkout SDK folder provides both functions and user interfaces for interact
 
 # Usage
 
-See the [Checkout docs](https://docs.immutable.com/docs/products/checkout/overview) for usage guidance, or run the sample app in `packages/checkout/sample-app`.
+See the [Checkout docs](https://docs.immutable.com/docs/products/checkout/overview) for usage guidance.
 
 # Installation
 
