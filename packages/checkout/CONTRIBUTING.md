@@ -43,7 +43,7 @@ pnpm docs
 
 ### Widgets
 
-The widgets (`@imtbl/checkout-widgets`) live in [immutable/play](https://github.com/immutable/play/tree/main/packages/checkout-widgets) and release from there. `checkout.widgets()` loads the newest widgets release in the SDK's major version from jsDelivr, so the widgets must keep working with any checkout instance of that major: SDK changes the widgets depend on ship here first.
+The widgets (`@imtbl/checkout-widgets`) live in [immutable/play](https://github.com/immutable/play/tree/main/apps/checkout-widgets) and release from there. `checkout.widgets()` loads the newest widgets release in the SDK's major version from jsDelivr, so the widgets must keep working with any checkout instance of that major: SDK changes the widgets depend on ship here first.
 
 ### Project structure
 
