@@ -22,7 +22,6 @@
 /packages/orderbook/ @immutable/ped-engineering-blockchain-list
 /packages/passport/ @immutable/ped-engineering-blockchain-list
 /packages/checkout/ @immutable/ped-engineering-blockchain-list
-/packages/checkout/widgets-lib/ @immutable/ped-engineering-blockchain-list
 /packages/blockchain-data/ @immutable/ped-engineering-blockchain-list
 /packages/minting-backend/ @shineli1984 @immutable/ped-engineering-blockchain-list
 /packages/webhook/ @shineli1984 @immutable/ped-engineering-blockchain-list

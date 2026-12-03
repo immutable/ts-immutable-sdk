@@ -31,6 +31,12 @@ jest.mock('../../instance');
 jest.mock('../smartCheckout');
 jest.mock('../actions');
 jest.mock('../../transaction');
+// buy() prefetches balances without awaiting them; a real fetch outlives the test and
+// fails in whichever file runs next in this worker once jsdom is torn down.
+jest.mock('../../balances', () => ({
+  ...jest.requireActual('../../balances'),
+  getAllBalances: jest.fn().mockResolvedValue({ balances: [] }),
+}));
 
 describe('buy', () => {
   const gasLimit = constants.estimatedFulfillmentGasGwei;

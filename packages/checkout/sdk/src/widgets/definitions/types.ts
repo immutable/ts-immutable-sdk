@@ -363,18 +363,14 @@ export interface Widget<T extends WidgetType> {
 }
 
 /**
- * Represents the version of the Commerce Widgets to use defaults to (0.1.9-alpha)
+ * A Commerce Widgets version. `checkout.widgets()` only honours an alpha in the SDK's major
+ * (e.g. { major: 2, minor: 25, patch: 0, prerelease: 'alpha', build: 1 } loads 2.25.0-alpha.1);
+ * otherwise it loads the newest stable release in the SDK's major.
  * @property {number} major
  * @property {number | undefined} minor
  * @property {number | undefined} patch
  * @property {'alpha' | undefined} prerelease
  * @property {number | undefined} build
- *
- * @example
- * { major: 0 } - use default version 0.1.9-alpha
- * { major: 1 } - use version 1.x.x, pickup all new minor and patch versions released
- * { major: 1, minor: 1 } - use version 1.1.x, pickup all new patch versions released
- * { major: 1, minor: 2, patch: 3 } - use version 1.2.3 specifically
  */
 export type SemanticVersion = {
   /** The major version of the widgets, must specify a major version even if it is 0. */

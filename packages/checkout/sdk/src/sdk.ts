@@ -74,6 +74,7 @@ import { isMatchingAddress } from './utils/utils';
 import * as wallet from './wallet';
 import { AssessmentResult, fetchRiskAssessment, isAddressSanctioned } from './riskAssessment';
 import { globalPackageVersion } from './env';
+import { widgetsCdnUrl } from './widgets/widgetsCdnUrl';
 
 const SANDBOX_CONFIGURATION = {
   baseConfig: {
@@ -132,13 +133,7 @@ export class Checkout {
     const version = globalPackageVersion();
 
     try {
-      // Build via join so rolldown cannot fold a template literal into import()
-      // (it does that even with minify off, which breaks webpack/Vite consumers).
-      const cdnUrl = [
-        'https://cdn.jsdelivr.net/npm/@imtbl/checkout-widgets@',
-        version,
-        '/dist/browser/index.js',
-      ].join('');
+      const cdnUrl = widgetsCdnUrl(version, init.version);
 
       // WebpackIgnore comment required to prevent webpack modifying the import statement and
       // breaking the dynamic import in certain applications integrating checkout

@@ -6,7 +6,6 @@ packages:
   - "packages/wallet"
   - "packages/config"
   - "packages/passport/sdk"
-  - "packages/passport/sample-app"
   - "packages/orderbook"
   - "packages/internal/metrics"
   - "packages/internal/toolkit"
@@ -15,8 +14,6 @@ packages:
   - "packages/internal/bridge/sdk"
   - "packages/internal/generated-clients"
   - "packages/checkout/sdk"
-  - "packages/checkout/sample-app"
-  - "packages/checkout/widgets-lib"
   - "packages/blockchain-data/sdk"
   - "packages/audience/core"
   - "packages/audience/pixel"
@@ -48,18 +45,14 @@ catalogs:
   react:
     react: ^19.2.8
     react-dom: ^19.2.8
-    # Temporary: biom3/emotion JSX breaks under @types/react 19 — bump when biom3 supports it
+    # Temporary React 18 types pin (testing-library / nested peers)
     "@types/react": ^18.3.18
     "@types/react-dom": ^18.3.5
-    "@emotion/react": ^11.11.3
     next: ^16.2.12
     next-auth: ^5.0.0-beta.30
-    "@biom3/react": ^0.29.4
-    "@biom3/design-tokens": ^0.4.5
   testing:
     "@testing-library/react": ^13.4.0
     "@testing-library/jest-dom": ^5.16.5
-    "@testing-library/user-event": ^13.5.0
   web3:
     ethers: ^6.17.0
     axios: ^1.18.1
@@ -90,14 +83,11 @@ peerDependencyRules:
     react: "19"
     react-dom: "19"
     typescript: "6 || 7"
-    "@emotion/react": ">=11.11.3"
-    embla-carousel-react: ">=8"
     typedoc: ">=0.28"
   allowAny:
     - "@nomicfoundation/hardhat-verify"
     - "@typechain/ethers-v6"
     - "@typechain/hardhat"
-    - vite # sample-app vite-plugin-node-polyfills lags vite 5
 
 dedupePeers: true
 
