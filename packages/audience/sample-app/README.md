@@ -11,8 +11,7 @@ against the real sandbox backend and copy working call sites.
 
 ## Why vanilla JavaScript?
 
-The other sample app in this monorepo (`packages/passport/sample-app`)
-is React with the `@biom3` design system. This one is plain ES2020 served by a ~90-line Node stdlib HTTP
+This sample app is plain ES2020 served by a ~90-line Node stdlib HTTP
 server. Intentional: the whole point is to demonstrate how
 `@imtbl/audience` loads via a plain `<script>` tag - the pattern real
 studios use when they drop the SDK into existing pages. A React wrapper
