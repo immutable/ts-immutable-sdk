@@ -133,7 +133,7 @@ export class Checkout {
     const version = globalPackageVersion();
 
     try {
-      const cdnUrl = widgetsCdnUrl(version);
+      const cdnUrl = widgetsCdnUrl(version, init.version);
 
       // WebpackIgnore comment required to prevent webpack modifying the import statement and
       // breaking the dynamic import in certain applications integrating checkout
