@@ -74,6 +74,9 @@
       { key: 'achievement_name', type: 'string' },
       { key: 'achievement_type', type: 'enum', optional: true, values: ['onboarding', 'progression', 'mastery', 'social', 'collection'] },
     ] },
+    { name: 'milestone_reached', fields: [
+      { key: 'milestone_name', type: 'string' },
+    ] },
   ];
 
   var audience = null;

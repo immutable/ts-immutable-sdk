@@ -94,6 +94,7 @@ picked up yet, the event log shows a `drift warn` entry.
 | `link_clicked` | `url` | `label`, `source` |
 | `button_clicked` | - | `button_text`, `element_id`, `element_type` |
 | `achievement_unlocked` | `achievement_id`, `achievement_name` | `achievement_type` |
+| `milestone_reached` | `milestone_name` | - |
 
 Pass anything else as a custom event with the `string & {}` escape hatch:
 

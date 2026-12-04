@@ -14,6 +14,7 @@ export const AudienceEvents = {
   LINK_CLICKED: 'link_clicked',
   BUTTON_CLICKED: 'button_clicked',
   ACHIEVEMENT_UNLOCKED: 'achievement_unlocked',
+  MILESTONE_REACHED: 'milestone_reached',
 } as const;
 
 export interface SignUpProperties {
@@ -105,6 +106,11 @@ export interface AchievementUnlockedProperties {
   achievement_type?: AchievementType;
 }
 
+export interface MilestoneReachedProperties {
+  // Not `name`: a bare top-level `name` is read as the player's name.
+  milestone_name: string;
+}
+
 interface EventPropsMap {
   sign_up: SignUpProperties;
   sign_in: SignInProperties;
@@ -119,6 +125,7 @@ interface EventPropsMap {
   link_clicked: LinkClickedProperties;
   button_clicked: ButtonClickedProperties;
   achievement_unlocked: AchievementUnlockedProperties;
+  milestone_reached: MilestoneReachedProperties;
 }
 
 export type AudienceEventName = keyof EventPropsMap;
@@ -143,6 +150,7 @@ export const REQUIRED_EVENT_PROPS: Record<AudienceEventName, readonly string[]> 
   link_clicked: ['url'],
   button_clicked: [],
   achievement_unlocked: ['achievement_id', 'achievement_name'],
+  milestone_reached: ['milestone_name'],
 };
 
 /**
