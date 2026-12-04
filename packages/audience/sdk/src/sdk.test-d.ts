@@ -62,6 +62,8 @@ sdk.track('achievement_unlocked', {
   achievement_name: 'First Win',
   achievement_type: 'progression',
 });
+sdk.track(AudienceEvents.MILESTONE_REACHED, { milestone_name: 'first_boss_defeated' });
+sdk.track('milestone_reached', { milestone_name: 'tutorial_complete' });
 
 // @ts-expect-error — missing required 'value'
 sdk.track('purchase', { currency: 'USD' });
@@ -131,6 +133,18 @@ sdk.track('achievement_unlocked');
 
 // @ts-expect-error — 'achievement_type' must be a valid AchievementType
 sdk.track('achievement_unlocked', { achievement_id: 'x', achievement_name: 'X', achievement_type: 'invalid' });
+
+// @ts-expect-error: missing required 'milestone_name'
+sdk.track('milestone_reached', {});
+
+// @ts-expect-error: milestone_reached requires properties
+sdk.track('milestone_reached');
+
+// @ts-expect-error: the property is 'milestone_name', not 'name'
+sdk.track('milestone_reached', { name: 'first_boss_defeated' });
+
+// @ts-expect-error: 'milestone_name' must be a string
+sdk.track('milestone_reached', { milestone_name: 1 });
 
 sdk.track('beta_key_redeemed', { source: 'influencer' });
 sdk.track('discord_joined');

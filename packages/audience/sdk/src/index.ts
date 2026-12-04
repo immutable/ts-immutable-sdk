@@ -28,6 +28,7 @@ export type {
   GameLaunchProperties,
   GamePageViewedProperties,
   LinkClickedProperties,
+  MilestoneReachedProperties,
   ProgressionProperties,
   ProgressionStatus,
   PropsFor,

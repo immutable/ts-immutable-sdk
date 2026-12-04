@@ -600,6 +600,22 @@ describe('Audience', () => {
       sdk.shutdown();
     });
 
+    it('enqueues milestone_reached with milestone_name', async () => {
+      const sdk = createSDK();
+
+      sdk.track('milestone_reached', { milestone_name: 'first_boss_defeated' });
+      await sdk.flush();
+
+      const msg = sentMessages().find(
+        (m: any) => m.type === 'track' && m.eventName === 'milestone_reached',
+      );
+      expect(msg).toBeDefined();
+      expect(msg.sessionId).toEqual(expect.any(String));
+      expect(msg.properties).toEqual({ milestone_name: 'first_boss_defeated' });
+
+      sdk.shutdown();
+    });
+
     it('enqueues resource with flow, currency, and amount', async () => {
       const sdk = createSDK();
 
@@ -894,6 +910,26 @@ describe('Audience', () => {
         sdk.shutdown();
       });
 
+      it('throws when milestone_reached is missing milestone_name', async () => {
+        const sdk = createSDK();
+
+        // @ts-expect-error deliberately bypassing the compile-time check
+        expect(() => sdk.track('milestone_reached', {})).toThrow(/missing required property: milestone_name/);
+
+        sdk.shutdown();
+      });
+
+      it('throws when milestone_reached carries only name', async () => {
+        const sdk = createSDK();
+
+        // @ts-expect-error deliberately bypassing the compile-time check
+        expect(() => sdk.track('milestone_reached', { name: 'first_boss_defeated' })).toThrow(
+          /missing required property: milestone_name/,
+        );
+
+        sdk.shutdown();
+      });
+
       it('throws when wishlist_add is missing game_id', async () => {
         const sdk = createSDK();
 
@@ -931,6 +967,7 @@ describe('Audience', () => {
           achievement_id: 'a1',
           achievement_name: 'First Steps',
         })).not.toThrow();
+        expect(() => sdk.track('milestone_reached', { milestone_name: 'first_boss_defeated' })).not.toThrow();
         expect(() => sdk.track('wishlist_add', { game_id: 'abc' })).not.toThrow();
         expect(() => sdk.track('wishlist_remove', { game_id: 'abc' })).not.toThrow();
         expect(() => sdk.track('game_page_viewed', { game_id: 'abc' })).not.toThrow();
