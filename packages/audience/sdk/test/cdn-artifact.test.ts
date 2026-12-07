@@ -88,6 +88,24 @@ describe('CDN bundle artifact', () => {
     expect(g.version.length).toBeGreaterThan(0);
   });
 
+  // Local and PR builds are 0.0.0 on purpose. Only the deploy workflow sets
+  // EXPECTED_SDK_VERSION, after stamping the release version.
+  const describeForDeploy = process.env.EXPECTED_SDK_VERSION ? describe : describe.skip;
+
+  describeForDeploy('deploy build', () => {
+    it('reports the stamped release version, not a placeholder', () => {
+      const expected = process.env.EXPECTED_SDK_VERSION as string;
+      expect(expected).toMatch(/^\d+\.\d+\.\d+/);
+      expect(expected).not.toMatch(/^0\.0\.0/);
+      expect(g.version).toBe(expected);
+    });
+
+    it('has no placeholder version left in the bundled packages', () => {
+      const source = fs.readFileSync(ARTIFACT_PATH, 'utf8');
+      expect(source.match(/["'`]0\.0\.0(-local)?["'`]/g) ?? []).toEqual([]);
+    });
+  });
+
   it('populates the IdentityType enum', () => {
     expect(g.IdentityType.Passport).toBe('passport');
     expect(g.IdentityType.Steam).toBe('steam');
