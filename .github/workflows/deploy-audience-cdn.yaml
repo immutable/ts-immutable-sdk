@@ -40,6 +40,21 @@ jobs:
         with:
           enable-cache: "false"
 
+      # main keeps 0.0.0 in package.json, so without this the bundle reports a
+      # placeholder as library_version. sdk/package.json feeds the bundled core
+      # and metrics code, packages/audience/sdk feeds the audience client.
+      - name: Stamp latest release version
+        shell: bash
+        run: |
+          VERSION="$(npm view @imtbl/audience version)"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ || "$VERSION" == "0.0.0" ]]; then
+            echo "::error::Expected a released version from npm, got '$VERSION'"
+            exit 1
+          fi
+          echo "Stamping release version $VERSION"
+          echo "EXPECTED_SDK_VERSION=$VERSION" >> "$GITHUB_ENV"
+          pnpm --filter @imtbl/sdk --filter @imtbl/audience exec sh -c "jq --arg version \"$VERSION\" '.version = \$version' package.json > package.tmp.json && mv package.tmp.json package.json"
+
       - name: Build audience SDK bundle
         shell: bash
         run: pnpm --filter @imtbl/audience... build
@@ -53,6 +68,12 @@ jobs:
           fi
           echo "Bundle size: $(wc -c < packages/audience/sdk/dist/cdn/imtbl-audience.global.js) bytes"
           echo "Gzipped size: $(gzip -c packages/audience/sdk/dist/cdn/imtbl-audience.global.js | wc -c) bytes"
+
+      - name: Verify bundle reports the release version
+        shell: bash
+        run: |
+          : "${EXPECTED_SDK_VERSION:?release version was not stamped}"
+          pnpm --filter @imtbl/audience exec jest --config jest.cdn-artifact.config.ts
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@d979d5b3a71173a29b74b5b88418bfda9437d885 # pin@v6.1.1
