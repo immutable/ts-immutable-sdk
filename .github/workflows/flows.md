@@ -65,17 +65,15 @@ flowchart TD
 
 ## CDN Deploys
 
-Triggered on push to `main` (path-filtered) or manually. All three are prod deployments gated by the shared `cdn-deploy` environment.
+Triggered on push to `main` (path-filtered) or manually. Both are prod deployments gated by the shared `cdn-deploy` environment.
 
 ```mermaid
 flowchart TD
-    pa([push: audience/sdk\nor audience/core]) --> env
+    pa([push: audience/sdk,\naudience/core or metrics]) --> env
     pp([push: pixel\nor audience/core]) --> env
-    ppass([push: passport/**]) --> env
 
-    env(["🔒 cdn-deploy\nped-stream-blockchain-services-list"])
+    env(["🔒 cdn-deploy\nped-stream-sdk-integrations-list"])
 
     env --> s3_a[S3 upload\nCloudFront invalidate\naudience CDN]
     env --> s3_p[S3 upload\nCloudFront invalidate\npixel CDN]
-    env --> s3_pass[S3 upload\nCloudFront invalidate\npassport sample app]
 ```
