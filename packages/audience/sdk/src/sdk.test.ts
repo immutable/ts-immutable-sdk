@@ -1957,10 +1957,10 @@ describe('Audience', () => {
       sdk.track('email_acquired', { email: EMAIL, marketingConsent: true });
       await sdk.flush();
 
-      const track = sentMessages().find((m: any) => m.eventName === 'email_acquired');
+      const emailTrack = sentMessages().find((m: any) => m.eventName === 'email_acquired');
       const consentIdentify = identifyMessages().find((m: any) => m.traits?.marketing_consent_status);
       expect(consentIdentify.anonymousId).toEqual(expect.any(String));
-      expect(consentIdentify.anonymousId).toBe(track.anonymousId);
+      expect(consentIdentify.anonymousId).toBe(emailTrack.anonymousId);
 
       sdk.shutdown();
     });
