@@ -225,12 +225,14 @@ describe('loginWithPopup', () => {
   it('keeps polling while the popup is on the authorization page', async () => {
     const popup = stubPopup();
     const settled = jest.fn();
-    loginWithPopup(CONFIG).then(settled, settled);
+    const login = loginWithPopup(CONFIG).finally(settled);
 
     await jest.advanceTimersByTimeAsync(1000);
 
     expect(settled).not.toHaveBeenCalled();
     expect(popup.close).not.toHaveBeenCalled();
+    await redirectPopupWithCode(popup);
+    await expect(login).resolves.toMatchObject({ accessToken: 'access-tok' });
   });
 
   it('exchanges the code for tokens once the popup reaches the redirect URI', async () => {
