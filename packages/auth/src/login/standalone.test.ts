@@ -163,30 +163,30 @@ describe('exchangeCodeForTokens retry (via handleLoginCallback)', () => {
 });
 
 interface PopupStub {
+  open: jest.SpyInstance<Window | null, Parameters<typeof window.open>>;
   close: jest.Mock;
   location: { href: string };
 }
 
 function stubPopup(): PopupStub {
   let closed = false;
-  const stub: PopupStub = {
-    close: jest.fn(() => {
-      closed = true;
-    }),
-    location: { href: '' },
-  };
+  const close = jest.fn(() => {
+    closed = true;
+  });
+  const location = { href: '' };
   const popup = new Proxy(window, {
     get: (target, key) => {
       if (key === 'closed') return closed;
-      if (key === 'close' || key === 'location') return stub[key];
+      if (key === 'close') return close;
+      if (key === 'location') return location;
       return Reflect.get(target, key);
     },
   });
-  jest.spyOn(window, 'open').mockImplementation((url) => {
-    stub.location.href = String(url);
+  const open = jest.spyOn(window, 'open').mockImplementation((url) => {
+    location.href = String(url);
     return popup;
   });
-  return stub;
+  return { open, close, location };
 }
 
 async function redirectPopupWithCode(popup: PopupStub): Promise<void> {
@@ -246,5 +246,43 @@ describe('loginWithPopup', () => {
       'https://auth.example.com/oauth/token',
       expect.objectContaining({ method: 'POST' }),
     );
+  });
+
+  it('opens the popup in the same tick as the call, before the PKCE hash is awaited', async () => {
+    const popup = stubPopup();
+    const login = loginWithPopup(CONFIG);
+
+    expect(popup.open).toHaveBeenCalledTimes(1);
+    expect(popup.open).toHaveBeenCalledWith('about:blank', 'immutable_login', expect.stringContaining('width=500'));
+
+    await jest.advanceTimersByTimeAsync(0);
+    await redirectPopupWithCode(popup);
+    await expect(login).resolves.toMatchObject({ accessToken: 'access-tok' });
+  });
+
+  it('navigates the blank popup to the authorization URL once it is built', async () => {
+    const popup = stubPopup();
+    const login = loginWithPopup(CONFIG);
+    expect(popup.location.href).toBe('about:blank');
+
+    await jest.advanceTimersByTimeAsync(0);
+
+    const authorizeUrl = new URL(popup.location.href);
+    expect(`${authorizeUrl.origin}${authorizeUrl.pathname}`).toBe('https://auth.example.com/authorize');
+    expect(authorizeUrl.searchParams.get('client_id')).toBe('client-123');
+    expect(authorizeUrl.searchParams.get('redirect_uri')).toBe('https://app.example.com/callback');
+    expect(authorizeUrl.searchParams.get('code_challenge_method')).toBe('S256');
+    await redirectPopupWithCode(popup);
+    await expect(login).resolves.toMatchObject({ accessToken: 'access-tok' });
+  });
+
+  it('closes the blank popup and rejects with the error when the authorization URL cannot be built', async () => {
+    const popup = stubPopup();
+    digest.mockRejectedValueOnce(new Error('digest unavailable'));
+
+    await expect(loginWithPopup(CONFIG)).rejects.toThrow('digest unavailable');
+
+    expect(popup.close).toHaveBeenCalledTimes(1);
+    expect(jest.getTimerCount()).toBe(0);
   });
 });
