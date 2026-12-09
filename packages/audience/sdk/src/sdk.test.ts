@@ -2096,7 +2096,7 @@ describe('Audience', () => {
         sdk.shutdown();
       });
 
-      it('drops a public identify carrying marketing_consent_status on downgrade to anonymous', async () => {
+      it('drops a public identify carrying marketing_consent_status subscribed on downgrade to anonymous', async () => {
         const sdk = createSDK();
 
         sdk.identify(EMAIL, 'email', { marketing_consent_status: 'subscribed' });
@@ -2106,6 +2106,36 @@ describe('Audience', () => {
         expect(identifyMessages()).toHaveLength(0);
 
         sdk.shutdown();
+      });
+
+      it.each(['unsubscribed', 'declined'])(
+        'keeps a public identify carrying marketing_consent_status %s on downgrade to anonymous',
+        async (status) => {
+          const sdk = createSDK();
+
+          sdk.identify(EMAIL, 'email', { marketing_consent_status: status });
+          sdk.setConsent('anonymous');
+          await sdk.flush();
+
+          expect(identifyMessages()).toHaveLength(1);
+          expect((identifyMessages()[0] as any).traits).toEqual({ marketing_consent_status: status });
+
+          sdk.shutdown();
+        },
+      );
+
+      it('keeps an unsubscribed identify restored from storage when initialised below full consent', async () => {
+        const first = createSDK();
+        first.identify(EMAIL, 'email', { marketing_consent_status: 'unsubscribed' });
+        (Audience as any).liveInstances = 0;
+
+        const second = createSDK({ consent: 'anonymous' });
+        await second.flush();
+
+        expect(identifyMessages()).toHaveLength(1);
+
+        first.shutdown();
+        second.shutdown();
       });
 
       it('drops consent identify messages restored from storage when initialised below full consent', async () => {

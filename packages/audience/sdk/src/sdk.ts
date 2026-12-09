@@ -638,11 +638,11 @@ export class Audience {
     }
   }
 
-  // Only the consent identify carries an email the player no longer allows us
-  // to hold; plain identify/alias keep their documented queue behaviour.
+  // Only a 'subscribed' identify carries an email the player no longer allows
+  // us to hold; opt-out identifies must still reach the server.
   private purgeConsentIdentifyMessages(): void {
     this.queue.purge(
-      (m) => m.type === 'identify' && m.traits !== undefined && 'marketing_consent_status' in m.traits,
+      (m) => m.type === 'identify' && m.traits?.marketing_consent_status === 'subscribed',
     );
   }
 
