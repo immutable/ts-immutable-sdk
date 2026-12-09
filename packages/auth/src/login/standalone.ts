@@ -122,6 +122,19 @@ function getAuthDomain(config: LoginConfig): string {
   return config.authenticationDomain || DEFAULT_AUTH_DOMAIN;
 }
 
+function openBlankLoginPopup(): Window | null {
+  const width = 500;
+  const height = 600;
+  const left = window.screenX + (window.outerWidth - width) / 2;
+  const top = window.screenY + (window.outerHeight - height) / 2;
+
+  return window.open(
+    'about:blank',
+    'immutable_login',
+    `width=${width},height=${height},left=${left},top=${top},toolbar=no,menubar=no`,
+  );
+}
+
 function getTokenExpiry(accessToken: string): number {
   try {
     const payload = decodeJwtPayload<{ exp?: number }>(accessToken);
@@ -578,26 +591,18 @@ export async function loginWithPopup(
   const popupRedirectUri = config.popupRedirectUri || config.redirectUri;
   const popupConfig = { ...config, redirectUri: popupRedirectUri };
 
-  const { url, verifier, state } = await buildAuthorizationUrl(popupConfig, options);
+  const popup = openBlankLoginPopup();
+  if (!popup) {
+    throw new Error('Popup was blocked. Please allow popups for this site.');
+  }
+
+  const { url, verifier, state } = await buildAuthorizationUrl(popupConfig, options).catch((error: unknown) => {
+    popup.close();
+    throw error;
+  });
+  popup.location.href = url;
 
   return new Promise((resolve, reject) => {
-    // Open popup
-    const width = 500;
-    const height = 600;
-    const left = window.screenX + (window.outerWidth - width) / 2;
-    const top = window.screenY + (window.outerHeight - height) / 2;
-
-    const popup = window.open(
-      url,
-      'immutable_login',
-      `width=${width},height=${height},left=${left},top=${top},toolbar=no,menubar=no`,
-    );
-
-    if (!popup) {
-      reject(new Error('Popup was blocked. Please allow popups for this site.'));
-      return;
-    }
-
     // Poll for popup completion
     const pollInterval = setInterval(() => {
       try {
