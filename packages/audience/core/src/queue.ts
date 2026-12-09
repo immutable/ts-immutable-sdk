@@ -223,7 +223,9 @@ export class MessageQueue {
       // accumulate stale data forever.
       const isTerminal = audienceErr?.code === 'VALIDATION_REJECTED';
       if (result.ok || isTerminal) {
-        this.messages = this.messages.slice(batch.length);
+        // By identity: purge() may have shrunk the queue while the send was in flight.
+        const sent = new Set(batch);
+        this.messages = this.messages.filter((m) => !sent.has(m));
         this.persist();
         this.resetBackoff();
       } else if (audienceErr) {

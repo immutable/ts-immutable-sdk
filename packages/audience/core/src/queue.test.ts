@@ -282,6 +282,45 @@ describe('MessageQueue', () => {
     expect(queue.length).toBe(1);
   });
 
+  it('keeps messages enqueued during an in-flight send and removes only the sent ones', async () => {
+    let resolveSend: (r: TransportResult) => void = () => {};
+    const send = jest.fn<ReturnType<HttpSend>, Parameters<HttpSend>>().mockImplementation(
+      () => new Promise<TransportResult>((resolve) => { resolveSend = resolve; }),
+    );
+    const queue = createQueue(send);
+    queue.enqueue(makeMessage('1'));
+    queue.enqueue(makeMessage('2'));
+
+    const flushing = queue.flush();
+    queue.enqueue(makeMessage('late'));
+    resolveSend(okResult);
+    await flushing;
+
+    const stored = JSON.parse(localStorage.getItem('__imtbl_audience_queue')!);
+    expect(stored.messages.map((m: Message) => m.messageId)).toEqual(['late']);
+    expect(queue.length).toBe(1);
+  });
+
+  it('does not lose later messages when purge shrinks the queue during an in-flight send', async () => {
+    let resolveSend: (r: TransportResult) => void = () => {};
+    const send = jest.fn<ReturnType<HttpSend>, Parameters<HttpSend>>().mockImplementation(
+      () => new Promise<TransportResult>((resolve) => { resolveSend = resolve; }),
+    );
+    const queue = createQueue(send);
+    queue.enqueue(makeMessage('track'));
+    queue.enqueue({ ...makeMessage('identify'), type: 'identify' } as Message);
+
+    const flushing = queue.flush();
+    queue.purge((m) => m.type === 'identify');
+    queue.enqueue(makeMessage('track3'));
+    resolveSend(okResult);
+    await flushing;
+
+    const stored = JSON.parse(localStorage.getItem('__imtbl_audience_queue')!);
+    expect(stored.messages.map((m: Message) => m.messageId)).toEqual(['track3']);
+    expect(queue.length).toBe(1);
+  });
+
   it('calls onFlush callback', async () => {
     const onFlush = jest.fn();
     const send = jest.fn<ReturnType<HttpSend>, Parameters<HttpSend>>().mockResolvedValue(okResult);

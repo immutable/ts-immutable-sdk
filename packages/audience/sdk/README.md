@@ -48,6 +48,9 @@ audience.identify('user@example.com', 'email', { name: 'Jane' });
 // `{ email }` without `marketingConsent: true` records no email or consent.
 // Repeated calls resend the identify. The consent identify lowercases the
 // email whereas identify() sends the id as given, so use the same casing in both.
+// Queued identify messages carrying a `marketing_consent_status` trait (the consent
+// identify, or an identify() call carrying that trait) are dropped when SDK consent
+// later drops below 'full'; a batch already in flight cannot be recalled.
 audience.track('email_acquired', {
   email: 'user@example.com',
   marketingConsent: true,

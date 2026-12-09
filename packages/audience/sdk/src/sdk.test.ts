@@ -2124,6 +2124,26 @@ describe('Audience', () => {
     });
 
     it.each([
+      ['GPC', 'globalPrivacyControl', true],
+      ['DNT', 'doNotTrack', '1'],
+    ])('drops consent identify messages restored from storage when %s is active at init', async (_label, key, value) => {
+      const first = createSDK();
+      first.track('email_acquired', { email: EMAIL, marketingConsent: true });
+      (Audience as any).liveInstances = 0;
+
+      Object.defineProperty(navigator, key, { value, configurable: true });
+      const second = createSDK();
+      await second.flush();
+
+      expect(identifyMessages()).toHaveLength(0);
+
+      Object.defineProperty(navigator, 'globalPrivacyControl', { value: undefined, configurable: true });
+      Object.defineProperty(navigator, 'doNotTrack', { value: '0', configurable: true });
+      first.shutdown();
+      second.shutdown();
+    });
+
+    it.each([
       ['a string', 'true'],
       ['a number', 1],
     ])('sends no identify when marketingConsent is %s rather than true', async (_label, value) => {
