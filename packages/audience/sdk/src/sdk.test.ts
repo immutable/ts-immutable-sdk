@@ -1932,7 +1932,7 @@ describe('Audience', () => {
       sdk.shutdown();
     });
 
-    it('keys the identify on the already identified player and does not change the current identity', async () => {
+    it('keys the identify on the email for an already identified player and does not change the current identity', async () => {
       const sdk = createSDK();
       sdk.identify(TEST_STEAM.id, TEST_STEAM.identityType);
 
@@ -1941,11 +1941,26 @@ describe('Audience', () => {
       await sdk.flush();
 
       const consentIdentify = identifyMessages().find((m: any) => m.traits?.marketing_consent_status);
-      expect(consentIdentify.userId).toBe(TEST_STEAM.id);
-      expect(consentIdentify.identityType).toBe(TEST_STEAM.identityType);
+      expect(consentIdentify.userId).toBe(EMAIL);
+      expect(consentIdentify.identityType).toBe('email');
       expect(consentIdentify.traits).toEqual({ email: EMAIL, marketing_consent_status: 'subscribed' });
       const signUp = sentMessages().find((m: any) => m.eventName === 'sign_up');
       expect(signUp.userId).toBe(TEST_STEAM.id);
+
+      sdk.shutdown();
+    });
+
+    it('carries the current anonymousId on the consent identify so the profile can link', async () => {
+      const sdk = createSDK();
+      sdk.identify(TEST_STEAM.id, TEST_STEAM.identityType);
+
+      sdk.track('email_acquired', { email: EMAIL, marketingConsent: true });
+      await sdk.flush();
+
+      const track = sentMessages().find((m: any) => m.eventName === 'email_acquired');
+      const consentIdentify = identifyMessages().find((m: any) => m.traits?.marketing_consent_status);
+      expect(consentIdentify.anonymousId).toEqual(expect.any(String));
+      expect(consentIdentify.anonymousId).toBe(track.anonymousId);
 
       sdk.shutdown();
     });

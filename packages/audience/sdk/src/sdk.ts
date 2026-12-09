@@ -462,9 +462,10 @@ export class Audience {
   }
 
   /**
-   * Records the studio's marketing-consent attestation as an identify. Keyed
-   * on the current player when identified, otherwise on the email itself,
-   * without changing who later events are attributed to.
+   * Records the studio's marketing-consent attestation as an identify keyed on
+   * the email: only an email-keyed identify populates the profile email. The
+   * message carries the current anonymousId so the profile links to the
+   * existing identity, and who later events are attributed to is unchanged.
    */
   private enqueueMarketingConsent(email: string): void {
     if (!canIdentify(this.consent.level)) {
@@ -476,8 +477,8 @@ export class Audience {
     this.enqueue('identify', {
       ...this.baseMessage(),
       type: 'identify',
-      userId: this.userId ?? email,
-      identityType: this.userId ? this.identityType : IdentityType.Email,
+      userId: email,
+      identityType: IdentityType.Email,
       traits: { email, marketing_consent_status: 'subscribed' },
     });
   }
