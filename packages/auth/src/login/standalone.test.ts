@@ -212,7 +212,7 @@ describe('loginWithPopup', () => {
   });
 
   afterEach(() => {
-    jest.runOnlyPendingTimers();
+    jest.clearAllTimers();
     jest.useRealTimers();
   });
 
@@ -268,15 +268,15 @@ describe('loginWithPopup', () => {
     const hrefInSameTick = popup.location.href;
 
     await jest.advanceTimersByTimeAsync(0);
+    const authorizeUrl = new URL(popup.location.href);
+    await redirectPopupWithCode(popup);
+    await expect(login).resolves.toMatchObject({ accessToken: 'access-tok' });
 
     expect(hrefInSameTick).toBe('about:blank');
-    const authorizeUrl = new URL(popup.location.href);
     expect(`${authorizeUrl.origin}${authorizeUrl.pathname}`).toBe('https://auth.example.com/authorize');
     expect(authorizeUrl.searchParams.get('client_id')).toBe('client-123');
     expect(authorizeUrl.searchParams.get('redirect_uri')).toBe('https://app.example.com/callback');
     expect(authorizeUrl.searchParams.get('code_challenge_method')).toBe('S256');
-    await redirectPopupWithCode(popup);
-    await expect(login).resolves.toMatchObject({ accessToken: 'access-tok' });
   });
 
   it('closes the blank popup and rejects with the error when the authorization URL cannot be built', async () => {
