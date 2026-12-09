@@ -1659,7 +1659,7 @@ describe('Audience', () => {
       sdk.shutdown();
     });
 
-    it('drops queued identify/alias but keeps queued tracks intact on downgrade to anonymous', async () => {
+    it('keeps queued identify/alias and userId intact on downgrade to anonymous', async () => {
       const sdk = createSDK({ consent: 'full' });
 
       sdk.identify(TEST_USER.id, TEST_USER.identityType);
@@ -1669,11 +1669,11 @@ describe('Audience', () => {
       sdk.setConsent('anonymous');
       await sdk.flush();
 
-      // Identity messages need 'full' consent to be sent; tracks captured under
-      // full consent are not mutated and keep their userId + level.
+      // Events captured under full consent are not mutated by the downgrade:
+      // identify/alias stay queued and the purchase keeps its userId + level.
       const msgs = sentMessages();
-      expect(msgs.some((m: any) => m.type === 'identify')).toBe(false);
-      expect(msgs.some((m: any) => m.type === 'alias')).toBe(false);
+      expect(msgs.some((m: any) => m.type === 'identify')).toBe(true);
+      expect(msgs.some((m: any) => m.type === 'alias')).toBe(true);
       const trackMsg = msgs.find(
         (m: any) => m.type === 'track' && m.eventName === 'purchase',
       );
@@ -2069,19 +2069,19 @@ describe('Audience', () => {
         sdk.shutdown();
       });
 
-      it('does not send a plain identify queued before a downgrade to anonymous', async () => {
+      it('keeps a plain identify queued before a downgrade to anonymous', async () => {
         const sdk = createSDK();
 
         sdk.identify(TEST_USER.id, TEST_USER.identityType);
         sdk.setConsent('anonymous');
         await sdk.flush();
 
-        expect(identifyMessages()).toHaveLength(0);
+        expect(identifyMessages()).toHaveLength(1);
 
         sdk.shutdown();
       });
 
-      it('does not send an alias queued before a downgrade to anonymous', async () => {
+      it('keeps an alias queued before a downgrade to anonymous', async () => {
         const sdk = createSDK();
 
         sdk.alias(
@@ -2091,12 +2091,24 @@ describe('Audience', () => {
         sdk.setConsent('anonymous');
         await sdk.flush();
 
-        expect(sentMessages().filter((m: any) => m.type === 'alias')).toHaveLength(0);
+        expect(sentMessages().filter((m: any) => m.type === 'alias')).toHaveLength(1);
 
         sdk.shutdown();
       });
 
-      it('drops identity messages restored from storage when initialised below full consent', async () => {
+      it('drops a public identify carrying marketing_consent_status on downgrade to anonymous', async () => {
+        const sdk = createSDK();
+
+        sdk.identify(EMAIL, 'email', { marketing_consent_status: 'subscribed' });
+        sdk.setConsent('anonymous');
+        await sdk.flush();
+
+        expect(identifyMessages()).toHaveLength(0);
+
+        sdk.shutdown();
+      });
+
+      it('drops consent identify messages restored from storage when initialised below full consent', async () => {
         const first = createSDK();
         first.track('email_acquired', { email: EMAIL, marketingConsent: true });
         (Audience as any).liveInstances = 0;

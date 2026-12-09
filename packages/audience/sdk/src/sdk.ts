@@ -209,7 +209,7 @@ export class Audience {
 
     this.attribution = collectSessionAttribution(publishableKey);
 
-    if (!canIdentify(this.consent.level)) this.purgeIdentityMessages();
+    if (!canIdentify(this.consent.level)) this.purgeConsentIdentifyMessages();
 
     if (!this.isTrackingDisabled()) this.queue.start();
 
@@ -628,7 +628,7 @@ export class Audience {
       // a fresh identify() call.
       this.userId = undefined;
       this.identityType = undefined;
-      this.purgeIdentityMessages();
+      this.purgeConsentIdentifyMessages();
     }
 
     if (isUpgradeFromNone) {
@@ -638,10 +638,12 @@ export class Audience {
     }
   }
 
-  // Identify and alias carry the player's identity (the consent identify, the
-  // email), so they must not outlive the consent that allowed them.
-  private purgeIdentityMessages(): void {
-    this.queue.purge((m) => m.type === 'identify' || m.type === 'alias');
+  // Only the consent identify carries an email the player no longer allows us
+  // to hold; plain identify/alias keep their documented queue behaviour.
+  private purgeConsentIdentifyMessages(): void {
+    this.queue.purge(
+      (m) => m.type === 'identify' && m.traits !== undefined && 'marketing_consent_status' in m.traits,
+    );
   }
 
   // --- Lifecycle ---
