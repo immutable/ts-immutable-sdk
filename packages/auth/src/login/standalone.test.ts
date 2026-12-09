@@ -251,22 +251,25 @@ describe('loginWithPopup', () => {
   it('opens the popup in the same tick as the call, before the PKCE hash is awaited', async () => {
     const popup = stubPopup();
     const login = loginWithPopup(CONFIG);
-
-    expect(popup.open).toHaveBeenCalledTimes(1);
-    expect(popup.open).toHaveBeenCalledWith('about:blank', 'immutable_login', expect.stringContaining('width=500'));
+    const openCallsInSameTick = [...popup.open.mock.calls];
 
     await jest.advanceTimersByTimeAsync(0);
     await redirectPopupWithCode(popup);
     await expect(login).resolves.toMatchObject({ accessToken: 'access-tok' });
+
+    expect(openCallsInSameTick).toEqual([
+      ['about:blank', 'immutable_login', expect.stringContaining('width=500')],
+    ]);
   });
 
   it('navigates the blank popup to the authorization URL once it is built', async () => {
     const popup = stubPopup();
     const login = loginWithPopup(CONFIG);
-    expect(popup.location.href).toBe('about:blank');
+    const hrefInSameTick = popup.location.href;
 
     await jest.advanceTimersByTimeAsync(0);
 
+    expect(hrefInSameTick).toBe('about:blank');
     const authorizeUrl = new URL(popup.location.href);
     expect(`${authorizeUrl.origin}${authorizeUrl.pathname}`).toBe('https://auth.example.com/authorize');
     expect(authorizeUrl.searchParams.get('client_id')).toBe('client-123');
