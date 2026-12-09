@@ -65,6 +65,21 @@ afterEach(() => {
 });
 
 describe('MessageQueue', () => {
+  it('removes matching messages from memory and persisted storage', async () => {
+    const send = jest.fn<ReturnType<HttpSend>, Parameters<HttpSend>>().mockResolvedValue(okResult);
+    const queue = createQueue(send);
+    queue.enqueue(makeMessage('keep'));
+    queue.enqueue({ ...makeMessage('drop'), type: 'identify' } as Message);
+
+    queue.purge((m) => m.type === 'identify');
+
+    expect(queue.length).toBe(1);
+    const stored = JSON.parse(localStorage.getItem('__imtbl_audience_queue')!);
+    expect(stored.messages.map((m: Message) => m.messageId)).toEqual(['keep']);
+    await queue.flush();
+    expect(send.mock.calls[0][2].messages.map((m: Message) => m.messageId)).toEqual(['keep']);
+  });
+
   it('enqueues messages and flushes them', async () => {
     const send = jest.fn<ReturnType<HttpSend>, Parameters<HttpSend>>().mockResolvedValue(okResult);
     const queue = createQueue(send);

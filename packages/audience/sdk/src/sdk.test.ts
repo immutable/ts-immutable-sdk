@@ -1659,7 +1659,7 @@ describe('Audience', () => {
       sdk.shutdown();
     });
 
-    it('keeps queued identify/alias and userId intact on downgrade to anonymous', async () => {
+    it('drops queued identify/alias but keeps queued tracks intact on downgrade to anonymous', async () => {
       const sdk = createSDK({ consent: 'full' });
 
       sdk.identify(TEST_USER.id, TEST_USER.identityType);
@@ -1669,11 +1669,11 @@ describe('Audience', () => {
       sdk.setConsent('anonymous');
       await sdk.flush();
 
-      // Events captured under full consent are not mutated by the downgrade:
-      // identify/alias stay queued and the purchase keeps its userId + level.
+      // Identity messages need 'full' consent to be sent; tracks captured under
+      // full consent are not mutated and keep their userId + level.
       const msgs = sentMessages();
-      expect(msgs.some((m: any) => m.type === 'identify')).toBe(true);
-      expect(msgs.some((m: any) => m.type === 'alias')).toBe(true);
+      expect(msgs.some((m: any) => m.type === 'identify')).toBe(false);
+      expect(msgs.some((m: any) => m.type === 'alias')).toBe(false);
       const trackMsg = msgs.find(
         (m: any) => m.type === 'track' && m.eventName === 'purchase',
       );
@@ -2040,6 +2040,77 @@ describe('Audience', () => {
       sdk.shutdown();
     });
 
+    describe('consent downgrade with identity messages queued', () => {
+      it('does not send a queued consent identify after a downgrade to anonymous', async () => {
+        const sdk = createSDK();
+
+        sdk.track('email_acquired', { email: EMAIL, marketingConsent: true });
+        sdk.setConsent('anonymous');
+        await sdk.flush();
+
+        expect(identifyMessages()).toHaveLength(0);
+        expect(sentMessages().find((m: any) => m.eventName === 'email_acquired')).toBeDefined();
+        expect(JSON.stringify(sentMessages())).not.toContain(EMAIL);
+
+        sdk.shutdown();
+      });
+
+      it('never sends a queued consent identify after a downgrade to none and a later upgrade', async () => {
+        const sdk = createSDK();
+
+        sdk.track('email_acquired', { email: EMAIL, marketingConsent: true });
+        sdk.setConsent('none');
+        sdk.setConsent('full');
+        await sdk.flush();
+
+        expect(identifyMessages()).toHaveLength(0);
+        expect(localStorage.getItem('__imtbl_web_pk_imapik-test-local_queue') ?? '').not.toContain(EMAIL);
+
+        sdk.shutdown();
+      });
+
+      it('does not send a plain identify queued before a downgrade to anonymous', async () => {
+        const sdk = createSDK();
+
+        sdk.identify(TEST_USER.id, TEST_USER.identityType);
+        sdk.setConsent('anonymous');
+        await sdk.flush();
+
+        expect(identifyMessages()).toHaveLength(0);
+
+        sdk.shutdown();
+      });
+
+      it('does not send an alias queued before a downgrade to anonymous', async () => {
+        const sdk = createSDK();
+
+        sdk.alias(
+          { id: TEST_STEAM.id, identityType: TEST_STEAM.identityType },
+          { id: TEST_USER.id, identityType: TEST_USER.identityType },
+        );
+        sdk.setConsent('anonymous');
+        await sdk.flush();
+
+        expect(sentMessages().filter((m: any) => m.type === 'alias')).toHaveLength(0);
+
+        sdk.shutdown();
+      });
+
+      it('drops identity messages restored from storage when initialised below full consent', async () => {
+        const first = createSDK();
+        first.track('email_acquired', { email: EMAIL, marketingConsent: true });
+        (Audience as any).liveInstances = 0;
+
+        const second = createSDK({ consent: 'anonymous' });
+        await second.flush();
+
+        expect(identifyMessages()).toHaveLength(0);
+
+        first.shutdown();
+        second.shutdown();
+      });
+    });
+
     it.each([
       ['a string', 'true'],
       ['a number', 1],
@@ -2059,12 +2130,20 @@ describe('Audience', () => {
     it.each([
       ['blank', '   '],
       ['missing an @', 'n/a'],
+      ['only an @', '@'],
+      ['containing whitespace', 'a b@c.com'],
+      ['missing a domain', 'a@'],
+      ['a number', 123],
+      ['an object', {}],
+      ['an array', ['a@b.com']],
       ['absent', undefined],
     ])('sends no identify, keeps the email out of the track and warns when the email is %s', async (_label, email) => {
       const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
       const sdk = createSDK({ debug: true });
 
-      sdk.track('email_acquired', { email, marketingConsent: true, source: 'newsletter' });
+      sdk.track('email_acquired', {
+        email: email as unknown as string, marketingConsent: true, source: 'newsletter',
+      });
       await sdk.flush();
 
       expect(identifyMessages()).toHaveLength(0);

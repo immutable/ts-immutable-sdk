@@ -45,8 +45,9 @@ audience.identify('user@example.com', 'email', { name: 'Jane' });
 // consent is recorded and the player is not emailable. The email is not sent
 // in the event: it is sent only as part of a consent identify, which happens
 // only when `marketingConsent: true` and the SDK consent level is 'full'.
-// `{ email }` without `marketingConsent: true` records nothing. Repeated
-// calls resend the identify (an idempotent last-value write on the profile).
+// `{ email }` without `marketingConsent: true` records no email or consent.
+// Repeated calls resend the identify. The consent identify lowercases the
+// email whereas identify() sends the id as given, so use the same casing in both.
 audience.track('email_acquired', {
   email: 'user@example.com',
   marketingConsent: true,

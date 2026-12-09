@@ -209,6 +209,8 @@ export class Audience {
 
     this.attribution = collectSessionAttribution(publishableKey);
 
+    if (!canIdentify(this.consent.level)) this.purgeIdentityMessages();
+
     if (!this.isTrackingDisabled()) this.queue.start();
 
     // Consent is checked at fire time by each handler, not here.
@@ -467,7 +469,7 @@ export class Audience {
    */
   private enqueueMarketingConsent(rawEmail: unknown): void {
     const trimmed = typeof rawEmail === 'string' ? rawEmail.trim() : '';
-    if (!trimmed.includes('@')) {
+    if (!/^[^\s@]+@[^\s@]+$/.test(trimmed)) {
       this.debug.logWarning(
         'email_acquired marketingConsent requires a valid email — no consent recorded.',
       );
@@ -626,6 +628,7 @@ export class Audience {
       // a fresh identify() call.
       this.userId = undefined;
       this.identityType = undefined;
+      this.purgeIdentityMessages();
     }
 
     if (isUpgradeFromNone) {
@@ -633,6 +636,12 @@ export class Audience {
       this.refreshSession();
       this.queue.start();
     }
+  }
+
+  // Identify and alias carry the player's identity (the consent identify, the
+  // email), so they must not outlive the consent that allowed them.
+  private purgeIdentityMessages(): void {
+    this.queue.purge((m) => m.type === 'identify' || m.type === 'alias');
   }
 
   // --- Lifecycle ---

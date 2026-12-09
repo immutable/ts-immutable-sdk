@@ -271,6 +271,12 @@ export class MessageQueue {
     return this.messages.length;
   }
 
+  /** Drops every queued message the predicate matches, in memory and in storage. */
+  purge(shouldDrop: (msg: Message) => boolean): void {
+    this.messages = this.messages.filter((m) => !shouldDrop(m));
+    this.persist();
+  }
+
   clear(): void {
     this.messages = [];
     storage.removeItem(STORAGE_KEY, this.storagePrefix);
