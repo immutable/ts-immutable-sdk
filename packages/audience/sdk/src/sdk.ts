@@ -461,12 +461,8 @@ export class Audience {
     if (consentRequest) this.enqueueMarketingConsent(consentRequest.email);
   }
 
-  /**
-   * Records the studio's marketing-consent attestation as an identify keyed on
-   * the email: only an email-keyed identify populates the profile email. The
-   * message carries the current anonymousId so the profile links to the
-   * existing identity, and who later events are attributed to is unchanged.
-   */
+  /** Email-keyed identify, because only that populates the profile email. Carries the
+   *  current anonymousId so the profile links to the existing identity. */
   private enqueueMarketingConsent(rawEmail: unknown): void {
     const trimmed = typeof rawEmail === 'string' ? rawEmail.trim() : '';
     if (!/^[^\s@]+@[^\s@]+$/.test(trimmed)) {
@@ -638,8 +634,7 @@ export class Audience {
     }
   }
 
-  // Only a 'subscribed' identify carries an email the player no longer allows
-  // us to hold; opt-out identifies must still reach the server.
+  // Opt-out identifies must still reach the server; only 'subscribed' ones carry an email.
   private purgeConsentIdentifyMessages(): void {
     this.queue.purge(
       (m) => m.type === 'identify' && m.traits?.marketing_consent_status === 'subscribed',
