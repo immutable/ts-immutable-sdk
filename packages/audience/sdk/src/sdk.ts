@@ -434,13 +434,11 @@ export class Audience {
     this.refreshSession();
 
     let trackProps = properties;
-    let marketingConsentEmail: string | undefined;
+    let consentRequest: { email: unknown } | undefined;
     if (event === 'email_acquired' && properties) {
       const { email, marketingConsent, ...rest } = properties;
       trackProps = rest;
-      if (marketingConsent === true && typeof email === 'string' && hasValue(email)) {
-        marketingConsentEmail = truncate(email.trim());
-      }
+      if (marketingConsent === true) consentRequest = { email };
     }
 
     const mergedProps: Record<string, unknown> = {
@@ -458,7 +456,7 @@ export class Audience {
       identityType: this.effectiveIdentityType(),
     });
 
-    if (marketingConsentEmail) this.enqueueMarketingConsent(marketingConsentEmail);
+    if (consentRequest) this.enqueueMarketingConsent(consentRequest.email);
   }
 
   /**
@@ -467,7 +465,15 @@ export class Audience {
    * message carries the current anonymousId so the profile links to the
    * existing identity, and who later events are attributed to is unchanged.
    */
-  private enqueueMarketingConsent(email: string): void {
+  private enqueueMarketingConsent(rawEmail: unknown): void {
+    const trimmed = typeof rawEmail === 'string' ? rawEmail.trim() : '';
+    if (!trimmed.includes('@')) {
+      this.debug.logWarning(
+        'email_acquired marketingConsent requires a valid email — no consent recorded.',
+      );
+      return;
+    }
+    const email = truncate(trimmed.toLowerCase());
     if (!canIdentify(this.consent.level)) {
       this.debug.logWarning(
         "email_acquired marketingConsent requires 'full' consent — no consent recorded.",

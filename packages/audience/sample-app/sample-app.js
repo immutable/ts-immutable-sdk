@@ -21,7 +21,7 @@
     { name: 'sign_in',          fields: [{ key: 'method', type: 'string', optional: true }] },
     { name: 'email_acquired',   fields: [
       { key: 'email', type: 'string', optional: true },
-      { key: 'marketingConsent', type: 'boolean', optional: true },
+      { key: 'marketingConsent', type: 'boolean', optional: true, values: ['true', 'false'] },
       { key: 'source', type: 'string', optional: true },
     ] },
     { name: 'wishlist_add',     fields: [
@@ -740,7 +740,7 @@
       if (field.type === 'enum' || field.type === 'boolean') {
         input = create('select');
         if (field.optional) addOption(input, '', '(not set)');
-        (field.values || ['true', 'false']).forEach(function (v) { addOption(input, v, v); });
+        field.values.forEach(function (v) { addOption(input, v, v); });
       } else {
         input = create('input');
         input.type = field.type === 'number' ? 'number' : 'text';

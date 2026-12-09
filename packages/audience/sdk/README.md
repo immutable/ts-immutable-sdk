@@ -42,8 +42,11 @@ audience.identify('user@example.com', 'email', { name: 'Jane' });
 
 // Record an email you collected. `marketingConsent: true` means you attest
 // that you collected marketing consent properly; absent or false means no
-// consent is recorded and the player is not emailable. Recording consent
-// needs 'full' consent, because the SDK sends it as an identify.
+// consent is recorded and the player is not emailable. The email is not sent
+// in the event: it is sent only as part of a consent identify, which happens
+// only when `marketingConsent: true` and the SDK consent level is 'full'.
+// `{ email }` without `marketingConsent: true` records nothing. Repeated
+// calls resend the identify (an idempotent last-value write on the profile).
 audience.track('email_acquired', {
   email: 'user@example.com',
   marketingConsent: true,
