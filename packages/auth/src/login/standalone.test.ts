@@ -1,8 +1,3 @@
-/**
- * Tests for the token-exchange retry in exchangeCodeForTokens, exercised through
- * handleLoginCallback (the shared path used by both popup and redirect flows).
- */
-
 const trackMock = jest.fn();
 
 jest.mock('@imtbl/metrics', () => ({
@@ -16,7 +11,7 @@ jest.mock('../utils/jwt', () => ({
 }));
 
 // eslint-disable-next-line import/first
-import { handleLoginCallback, type LoginConfig } from './standalone';
+import { handleLoginCallback, loginWithPopup, type LoginConfig } from './standalone';
 
 const CONFIG: LoginConfig = {
   clientId: 'client-123',
@@ -164,5 +159,92 @@ describe('exchangeCodeForTokens retry (via handleLoginCallback)', () => {
 
     await expect(promise).rejects.toThrow('boom');
     expect(fetchMock).toHaveBeenCalledTimes(3); // initial + 2 retries
+  });
+});
+
+interface PopupStub {
+  close: jest.Mock;
+  location: { href: string };
+}
+
+function stubPopup(): PopupStub {
+  let closed = false;
+  const stub: PopupStub = {
+    close: jest.fn(() => {
+      closed = true;
+    }),
+    location: { href: '' },
+  };
+  const popup = new Proxy(window, {
+    get: (target, key) => {
+      if (key === 'closed') return closed;
+      if (key === 'close' || key === 'location') return stub[key];
+      return Reflect.get(target, key);
+    },
+  });
+  jest.spyOn(window, 'open').mockImplementation((url) => {
+    stub.location.href = String(url);
+    return popup;
+  });
+  return stub;
+}
+
+async function redirectPopupWithCode(popup: PopupStub): Promise<void> {
+  const state = new URL(popup.location.href).searchParams.get('state');
+  popup.location.href = `${CONFIG.redirectUri}?code=auth-code&state=${String(state)}`;
+  await jest.advanceTimersByTimeAsync(100);
+}
+
+describe('loginWithPopup', () => {
+  const digest = jest.fn<Promise<ArrayBuffer>, [string, BufferSource]>();
+  let fetchMock: jest.Mock<ReturnType<typeof fetch>, Parameters<typeof fetch>>;
+
+  beforeAll(() => {
+    Object.defineProperty(window.crypto, 'subtle', { value: { digest }, configurable: true });
+  });
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    digest.mockResolvedValue(new ArrayBuffer(32));
+    fetchMock = jest.fn<ReturnType<typeof fetch>, Parameters<typeof fetch>>()
+      .mockResolvedValue(mockResponse(200, TOKENS));
+    global.fetch = fetchMock;
+  });
+
+  afterEach(() => {
+    jest.runOnlyPendingTimers();
+    jest.useRealTimers();
+  });
+
+  it('rejects when the browser blocks the popup', async () => {
+    jest.spyOn(window, 'open').mockReturnValue(null);
+
+    await expect(loginWithPopup(CONFIG)).rejects.toThrow('Popup was blocked. Please allow popups for this site.');
+  });
+
+  it('keeps polling while the popup is on the authorization page', async () => {
+    const popup = stubPopup();
+    const settled = jest.fn();
+    loginWithPopup(CONFIG).then(settled, settled);
+
+    await jest.advanceTimersByTimeAsync(1000);
+
+    expect(settled).not.toHaveBeenCalled();
+    expect(popup.close).not.toHaveBeenCalled();
+  });
+
+  it('exchanges the code for tokens once the popup reaches the redirect URI', async () => {
+    const popup = stubPopup();
+    const login = loginWithPopup(CONFIG);
+    await jest.advanceTimersByTimeAsync(0);
+
+    await redirectPopupWithCode(popup);
+
+    await expect(login).resolves.toMatchObject({ accessToken: 'access-tok', refreshToken: 'refresh-tok' });
+    expect(popup.close).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://auth.example.com/oauth/token',
+      expect.objectContaining({ method: 'POST' }),
+    );
   });
 });
