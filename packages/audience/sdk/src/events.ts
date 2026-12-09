@@ -73,6 +73,15 @@ export interface ResourceProperties {
 }
 
 export interface EmailAcquiredProperties {
+  /** The player's email address. Sent as an identify trait, never in the event itself. */
+  email?: string;
+  /**
+   * `true` means the studio attests it collected marketing consent properly;
+   * the SDK then records the player as subscribed. Absent or `false` means no
+   * consent is recorded and the player is not emailable. Requires an `email`
+   * and `'full'` SDK consent; otherwise no consent is recorded.
+   */
+  marketingConsent?: boolean;
   source?: string;
 }
 

@@ -89,7 +89,7 @@ picked up yet, the event log shows a `drift warn` entry.
 | `game_launch` | - | `platform`, `version`, `build_id` |
 | `progression` | `status: 'start' \| 'complete' \| 'fail'` | `world`, `level`, `stage`, `score`, `duration_sec` |
 | `resource` | `flow: 'sink' \| 'source'`, `currency`, `amount` | `item_type`, `item_id` |
-| `email_acquired` | - | `source` |
+| `email_acquired` | - | `email`, `marketingConsent: boolean`, `source` |
 | `game_page_viewed` | `game_id` | `game_name`, `slug` |
 | `link_clicked` | `url` | `label`, `source` |
 | `button_clicked` | - | `button_text`, `element_id`, `element_type` |

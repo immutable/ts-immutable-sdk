@@ -40,6 +40,16 @@ audience.track('purchase', { currency: 'USD', value: '9.99' });
 audience.setConsent('full');
 audience.identify('user@example.com', 'email', { name: 'Jane' });
 
+// Record an email you collected. `marketingConsent: true` means you attest
+// that you collected marketing consent properly; absent or false means no
+// consent is recorded and the player is not emailable. Recording consent
+// needs 'full' consent, because the SDK sends it as an identify.
+audience.track('email_acquired', {
+  email: 'user@example.com',
+  marketingConsent: true,
+  source: 'newsletter_signup',
+});
+
 // when the app unmounts
 audience.shutdown();
 ```

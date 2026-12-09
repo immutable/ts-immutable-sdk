@@ -1905,6 +1905,157 @@ describe('Audience', () => {
     });
   });
 
+  describe('email_acquired marketing consent', () => {
+    const EMAIL = 'player@example.com';
+
+    function identifyMessages() {
+      return sentMessages().filter((m: any) => m.type === 'identify');
+    }
+
+    afterEach(() => {
+      Object.defineProperty(navigator, 'globalPrivacyControl', { value: undefined, configurable: true });
+      Object.defineProperty(navigator, 'doNotTrack', { value: '0', configurable: true });
+    });
+
+    it('sends an identify keyed on the email with the subscribed trait when marketingConsent is true', async () => {
+      const sdk = createSDK();
+
+      sdk.track('email_acquired', { email: EMAIL, marketingConsent: true, source: 'newsletter' });
+      await sdk.flush();
+
+      const [identify] = identifyMessages();
+      expect(identifyMessages()).toHaveLength(1);
+      expect(identify.userId).toBe(EMAIL);
+      expect(identify.identityType).toBe('email');
+      expect(identify.traits).toEqual({ email: EMAIL, marketing_consent_status: 'subscribed' });
+
+      sdk.shutdown();
+    });
+
+    it('keys the identify on the already identified player and does not change the current identity', async () => {
+      const sdk = createSDK();
+      sdk.identify(TEST_STEAM.id, TEST_STEAM.identityType);
+
+      sdk.track('email_acquired', { email: EMAIL, marketingConsent: true });
+      sdk.track('sign_up');
+      await sdk.flush();
+
+      const consentIdentify = identifyMessages().find((m: any) => m.traits?.marketing_consent_status);
+      expect(consentIdentify.userId).toBe(TEST_STEAM.id);
+      expect(consentIdentify.identityType).toBe(TEST_STEAM.identityType);
+      expect(consentIdentify.traits).toEqual({ email: EMAIL, marketing_consent_status: 'subscribed' });
+      const signUp = sentMessages().find((m: any) => m.eventName === 'sign_up');
+      expect(signUp.userId).toBe(TEST_STEAM.id);
+
+      sdk.shutdown();
+    });
+
+    it('keeps the email out of the track event and sends only source', async () => {
+      const sdk = createSDK();
+
+      sdk.track('email_acquired', { email: EMAIL, marketingConsent: true, source: 'newsletter' });
+      await sdk.flush();
+
+      const msg = sentMessages().find((m: any) => m.eventName === 'email_acquired');
+      expect(msg.properties).toEqual({ source: 'newsletter' });
+
+      sdk.shutdown();
+    });
+
+    it('sends no identify when marketingConsent is false and still sends the track without the email', async () => {
+      const sdk = createSDK();
+
+      sdk.track('email_acquired', { email: EMAIL, marketingConsent: false, source: 'newsletter' });
+      await sdk.flush();
+
+      expect(identifyMessages()).toHaveLength(0);
+      const msg = sentMessages().find((m: any) => m.eventName === 'email_acquired');
+      expect(msg.properties).toEqual({ source: 'newsletter' });
+
+      sdk.shutdown();
+    });
+
+    it('sends no identify when marketingConsent is absent', async () => {
+      const sdk = createSDK();
+
+      sdk.track('email_acquired', { email: EMAIL, source: 'newsletter' });
+      await sdk.flush();
+
+      expect(identifyMessages()).toHaveLength(0);
+
+      sdk.shutdown();
+    });
+
+    it('sends no identify when marketingConsent is true without an email', async () => {
+      const sdk = createSDK();
+
+      sdk.track('email_acquired', { marketingConsent: true });
+      await sdk.flush();
+
+      expect(identifyMessages()).toHaveLength(0);
+      const msg = sentMessages().find((m: any) => m.eventName === 'email_acquired');
+      expect(msg.properties).toEqual({});
+
+      sdk.shutdown();
+    });
+
+    it('leaves existing callers unchanged', async () => {
+      const sdk = createSDK();
+
+      sdk.track('email_acquired');
+      sdk.track('email_acquired', { source: 'linked_account_steam' });
+      await sdk.flush();
+
+      expect(identifyMessages()).toHaveLength(0);
+      const msgs = sentMessages().filter((m: any) => m.eventName === 'email_acquired');
+      expect(msgs.map((m: any) => m.properties)).toEqual([{}, { source: 'linked_account_steam' }]);
+
+      sdk.shutdown();
+    });
+
+    it('sends the track but no identify at anonymous consent, and warns', async () => {
+      const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      const sdk = createSDK({ consent: 'anonymous', debug: true });
+
+      sdk.track('email_acquired', { email: EMAIL, marketingConsent: true, source: 'newsletter' });
+      await sdk.flush();
+
+      expect(identifyMessages()).toHaveLength(0);
+      const msg = sentMessages().find((m: any) => m.eventName === 'email_acquired');
+      expect(msg.properties).toEqual({ source: 'newsletter' });
+      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('marketingConsent'));
+
+      warnSpy.mockRestore();
+      sdk.shutdown();
+    });
+
+    it('sends nothing at none consent', async () => {
+      const sdk = createSDK({ consent: 'none' });
+
+      sdk.track('email_acquired', { email: EMAIL, marketingConsent: true });
+      await sdk.flush();
+
+      expect(sentMessages()).toHaveLength(0);
+
+      sdk.shutdown();
+    });
+
+    it.each([
+      ['GPC', 'globalPrivacyControl', true],
+      ['DNT', 'doNotTrack', '1'],
+    ])('sends nothing when %s is active', async (_label, key, value) => {
+      Object.defineProperty(navigator, key, { value, configurable: true });
+      const sdk = createSDK();
+
+      sdk.track('email_acquired', { email: EMAIL, marketingConsent: true });
+      await sdk.flush();
+
+      expect(sentMessages()).toHaveLength(0);
+
+      sdk.shutdown();
+    });
+  });
+
   describe('GPC/DNT enforcement', () => {
     afterEach(() => {
       Object.defineProperty(navigator, 'globalPrivacyControl', { value: undefined, configurable: true });

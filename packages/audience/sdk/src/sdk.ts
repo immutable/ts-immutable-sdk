@@ -433,9 +433,19 @@ export class Audience {
 
     this.refreshSession();
 
+    let trackProps = properties;
+    let marketingConsentEmail: string | undefined;
+    if (event === 'email_acquired' && properties) {
+      const { email, marketingConsent, ...rest } = properties;
+      trackProps = rest;
+      if (marketingConsent === true && typeof email === 'string' && hasValue(email)) {
+        marketingConsentEmail = truncate(email.trim());
+      }
+    }
+
     const mergedProps: Record<string, unknown> = {
       ...(UTM_EVENTS.has(event) ? this.attribution : {}),
-      ...properties,
+      ...trackProps,
       ...reserved,
     };
 
@@ -446,6 +456,29 @@ export class Audience {
       properties: mergedProps,
       userId: this.effectiveUserId(),
       identityType: this.effectiveIdentityType(),
+    });
+
+    if (marketingConsentEmail) this.enqueueMarketingConsent(marketingConsentEmail);
+  }
+
+  /**
+   * Records the studio's marketing-consent attestation as an identify. Keyed
+   * on the current player when identified, otherwise on the email itself,
+   * without changing who later events are attributed to.
+   */
+  private enqueueMarketingConsent(email: string): void {
+    if (!canIdentify(this.consent.level)) {
+      this.debug.logWarning(
+        "email_acquired marketingConsent requires 'full' consent — no consent recorded.",
+      );
+      return;
+    }
+    this.enqueue('identify', {
+      ...this.baseMessage(),
+      type: 'identify',
+      userId: this.userId ?? email,
+      identityType: this.userId ? this.identityType : IdentityType.Email,
+      traits: { email, marketing_consent_status: 'subscribed' },
     });
   }
 
