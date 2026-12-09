@@ -80,6 +80,20 @@ describe('MessageQueue', () => {
     expect(send.mock.calls[0][2].messages.map((m: Message) => m.messageId)).toEqual(['keep']);
   });
 
+  it('leaves storage untouched when purge matches nothing', () => {
+    const queue = createQueue(jest.fn<ReturnType<HttpSend>, Parameters<HttpSend>>());
+    const setItem = jest.spyOn(Storage.prototype, 'setItem');
+
+    queue.enqueue(makeMessage('keep'));
+    setItem.mockClear();
+    queue.purge((m) => m.type === 'identify');
+
+    expect(setItem).not.toHaveBeenCalled();
+    expect(queue.length).toBe(1);
+    expect(localStorage.length).toBe(1);
+    setItem.mockRestore();
+  });
+
   it('enqueues messages and flushes them', async () => {
     const send = jest.fn<ReturnType<HttpSend>, Parameters<HttpSend>>().mockResolvedValue(okResult);
     const queue = createQueue(send);

@@ -2137,10 +2137,28 @@ describe('Audience', () => {
 
       expect(identifyMessages()).toHaveLength(0);
 
-      Object.defineProperty(navigator, 'globalPrivacyControl', { value: undefined, configurable: true });
-      Object.defineProperty(navigator, 'doNotTrack', { value: '0', configurable: true });
       first.shutdown();
       second.shutdown();
+    });
+
+    it.each([
+      ['consent none', 'consent', 'none'],
+      ['GPC', 'globalPrivacyControl', true],
+      ['DNT', 'doNotTrack', '1'],
+    ])('writes no queue storage at init with an empty queue under %s', (_label, key, value) => {
+      if (key === 'consent') {
+        localStorage.clear();
+      } else {
+        Object.defineProperty(navigator, key, { value, configurable: true });
+      }
+      const setItem = jest.spyOn(Storage.prototype, 'setItem');
+      const sdk = createSDK(key === 'consent' ? { consent: value } : {});
+
+      expect(setItem.mock.calls.filter(([k]) => k.startsWith('__imtbl_web_'))).toEqual([]);
+      expect(Object.keys(localStorage).filter((k) => k.startsWith('__imtbl_web_'))).toEqual([]);
+
+      setItem.mockRestore();
+      sdk.shutdown();
     });
 
     it.each([
