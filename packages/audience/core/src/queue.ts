@@ -223,7 +223,9 @@ export class MessageQueue {
       // accumulate stale data forever.
       const isTerminal = audienceErr?.code === 'VALIDATION_REJECTED';
       if (result.ok || isTerminal) {
-        this.messages = this.messages.slice(batch.length);
+        // By identity: purge() may have shrunk the queue while the send was in flight.
+        const sent = new Set(batch);
+        this.messages = this.messages.filter((m) => !sent.has(m));
         this.persist();
         this.resetBackoff();
       } else if (audienceErr) {
@@ -269,6 +271,14 @@ export class MessageQueue {
 
   get length(): number {
     return this.messages.length;
+  }
+
+  /** Drops every queued message the predicate matches, in memory and in storage. */
+  purge(shouldDrop: (msg: Message) => boolean): void {
+    const kept = this.messages.filter((m) => !shouldDrop(m));
+    if (kept.length === this.messages.length) return;
+    this.messages = kept;
+    this.persist();
   }
 
   clear(): void {

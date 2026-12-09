@@ -73,6 +73,14 @@ export interface ResourceProperties {
 }
 
 export interface EmailAcquiredProperties {
+  /** Sent only in the consent identify (see `marketingConsent`), never in the event. */
+  email?: string;
+  /**
+   * `true` attests the studio collected marketing consent; the SDK records the player
+   * as subscribed. Needs a valid `email` and `'full'` SDK consent, otherwise nothing is
+   * recorded. The identify lowercases the email, `identify()` does not: match the casing.
+   */
+  marketingConsent?: boolean;
   source?: string;
 }
 

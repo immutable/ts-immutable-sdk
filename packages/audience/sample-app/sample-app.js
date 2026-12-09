@@ -19,7 +19,11 @@
   var AUDIENCE_EVENTS = [
     { name: 'sign_up',          fields: [{ key: 'method', type: 'string', optional: true }] },
     { name: 'sign_in',          fields: [{ key: 'method', type: 'string', optional: true }] },
-    { name: 'email_acquired',   fields: [{ key: 'source', type: 'string', optional: true }] },
+    { name: 'email_acquired',   fields: [
+      { key: 'email', type: 'string', optional: true },
+      { key: 'marketingConsent', type: 'boolean', optional: true, values: ['true', 'false'] },
+      { key: 'source', type: 'string', optional: true },
+    ] },
     { name: 'wishlist_add',     fields: [
       { key: 'game_id', type: 'string' },
       { key: 'source', type: 'string', optional: true },
@@ -733,7 +737,7 @@
       fieldEl.appendChild(label);
 
       var input;
-      if (field.type === 'enum') {
+      if (field.type === 'enum' || field.type === 'boolean') {
         input = create('select');
         if (field.optional) addOption(input, '', '(not set)');
         field.values.forEach(function (v) { addOption(input, v, v); });
@@ -764,6 +768,8 @@
           var n = Number(raw);
           if (Number.isNaN(n)) return;
           props[key] = n;
+        } else if (entry.field.type === 'boolean') {
+          props[key] = raw === 'true';
         } else {
           props[key] = raw;
         }

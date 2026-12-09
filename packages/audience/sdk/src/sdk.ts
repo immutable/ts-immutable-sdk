@@ -209,6 +209,8 @@ export class Audience {
 
     this.attribution = collectSessionAttribution(publishableKey);
 
+    if (!canIdentify(this.consent.level)) this.purgeConsentIdentifyMessages();
+
     if (!this.isTrackingDisabled()) this.queue.start();
 
     // Consent is checked at fire time by each handler, not here.
@@ -433,9 +435,17 @@ export class Audience {
 
     this.refreshSession();
 
+    let trackProps = properties;
+    let consentRequest: { email: unknown } | undefined;
+    if (event === 'email_acquired' && properties) {
+      const { email, marketingConsent, ...rest } = properties;
+      trackProps = rest;
+      if (marketingConsent === true) consentRequest = { email };
+    }
+
     const mergedProps: Record<string, unknown> = {
       ...(UTM_EVENTS.has(event) ? this.attribution : {}),
-      ...properties,
+      ...trackProps,
       ...reserved,
     };
 
@@ -446,6 +456,34 @@ export class Audience {
       properties: mergedProps,
       userId: this.effectiveUserId(),
       identityType: this.effectiveIdentityType(),
+    });
+
+    if (consentRequest) this.enqueueMarketingConsent(consentRequest.email);
+  }
+
+  /** Email-keyed identify, because only that populates the profile email. Carries the
+   *  current anonymousId so the profile links to the existing identity. */
+  private enqueueMarketingConsent(rawEmail: unknown): void {
+    const trimmed = typeof rawEmail === 'string' ? rawEmail.trim() : '';
+    if (!/^[^\s@]+@[^\s@]+$/.test(trimmed)) {
+      this.debug.logWarning(
+        'email_acquired marketingConsent requires a valid email — no consent recorded.',
+      );
+      return;
+    }
+    const email = truncate(trimmed.toLowerCase());
+    if (!canIdentify(this.consent.level)) {
+      this.debug.logWarning(
+        "email_acquired marketingConsent requires 'full' consent — no consent recorded.",
+      );
+      return;
+    }
+    this.enqueue('identify', {
+      ...this.baseMessage(),
+      type: 'identify',
+      userId: email,
+      identityType: IdentityType.Email,
+      traits: { email, marketing_consent_status: 'subscribed' },
     });
   }
 
@@ -586,6 +624,7 @@ export class Audience {
       // a fresh identify() call.
       this.userId = undefined;
       this.identityType = undefined;
+      this.purgeConsentIdentifyMessages();
     }
 
     if (isUpgradeFromNone) {
@@ -593,6 +632,13 @@ export class Audience {
       this.refreshSession();
       this.queue.start();
     }
+  }
+
+  // Opt-out identifies must still reach the server; only 'subscribed' ones carry an email.
+  private purgeConsentIdentifyMessages(): void {
+    this.queue.purge(
+      (m) => m.type === 'identify' && m.traits?.marketing_consent_status === 'subscribed',
+    );
   }
 
   // --- Lifecycle ---

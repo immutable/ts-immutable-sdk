@@ -40,6 +40,9 @@ sdk.track('resource', {
 });
 sdk.track('email_acquired');
 sdk.track('email_acquired', { source: 'linked_account_steam' });
+sdk.track('email_acquired', { email: 'player@example.com' });
+sdk.track('email_acquired', { email: 'player@example.com', marketingConsent: true, source: 'newsletter' });
+sdk.track('email_acquired', { email: 'player@example.com', marketingConsent: false });
 sdk.track('game_page_viewed', { game_id: 'abc' });
 sdk.track('game_page_viewed', { game_id: 'abc', game_name: 'Devilfish', slug: 'devilfish' });
 sdk.track('link_clicked', { url: 'https://example.com' });
@@ -64,6 +67,9 @@ sdk.track('achievement_unlocked', {
 });
 sdk.track(AudienceEvents.MILESTONE_REACHED, { milestone_name: 'first_boss_defeated' });
 sdk.track('milestone_reached', { milestone_name: 'tutorial_complete' });
+
+// @ts-expect-error — marketingConsent must be a boolean
+sdk.track('email_acquired', { email: 'player@example.com', marketingConsent: 'yes' });
 
 // @ts-expect-error — missing required 'value'
 sdk.track('purchase', { currency: 'USD' });

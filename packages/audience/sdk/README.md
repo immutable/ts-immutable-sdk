@@ -40,9 +40,26 @@ audience.track('purchase', { currency: 'USD', value: '9.99' });
 audience.setConsent('full');
 audience.identify('user@example.com', 'email', { name: 'Jane' });
 
+// `marketingConsent: true` attests you collected marketing consent; the email is sent
+// only in the resulting consent identify, which needs 'full' SDK consent.
+audience.track('email_acquired', {
+  email: 'user@example.com',
+  marketingConsent: true,
+  source: 'newsletter_signup',
+});
+
 // when the app unmounts
 audience.shutdown();
 ```
+
+The consent identify lowercases the email whereas `identify()` sends the id as given,
+so use the same casing in both. Repeated `email_acquired` calls resend the identify.
+Queued identifies carrying `marketing_consent_status: 'subscribed'` (the consent identify,
+or an `identify()` call with that trait) are dropped when SDK consent later drops below
+`'full'`; a batch already in flight cannot be recalled. The queue is shared across browser
+tabs through one storage key and a downgrade is not synchronised between tabs, so a tab
+holding a queued consent identify in memory can still send it after another tab downgrades
+consent.
 
 ## Auto-capture
 
