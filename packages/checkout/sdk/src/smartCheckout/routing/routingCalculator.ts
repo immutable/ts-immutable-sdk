@@ -7,6 +7,7 @@ import {
   FundingRoute,
   FundingStep,
   ItemType,
+  NoRoutesFound,
   OnRampFundingStep,
   RoutingOutcome,
   RoutingOutcomeType,
@@ -62,6 +63,7 @@ export const getBridgeFundingStep = async (
   availableRoutingOptions: AvailableRoutingOptions,
   insufficientRequirement: BalanceRequirement | undefined,
   tokenBalances: Map<ChainId, TokenBalanceResult>,
+  onGasShortfall?: () => void,
 ): Promise<BridgeFundingStep | undefined> => {
   let bridgeFundingStep;
   if (insufficientRequirement === undefined) return undefined;
@@ -85,6 +87,7 @@ export const getBridgeFundingStep = async (
       availableRoutingOptions,
       bridgeRequirement,
       tokenBalances,
+      onGasShortfall,
     );
   }
 
@@ -274,6 +277,7 @@ export const routingCalculator = async (
 
   const routePromises: Promise<any>[] = [];
   const fundingRoutes: FundingRoute[] = [];
+  let missingBridgeGas = false;
 
   if (availableRoutingOptions.swap) {
     routePromises.push(
@@ -306,6 +310,7 @@ export const routingCalculator = async (
         availableRoutingOptions,
         insufficientRequirement,
         tokenBalances,
+        () => { missingBridgeGas = true; },
       ).then((result) => {
         handleRouteProgress(
           result,
@@ -365,11 +370,20 @@ export const routingCalculator = async (
   );
 
   if (fundingRoutes.length === 0) {
-    return {
+    const outcome: NoRoutesFound = {
       type: RoutingOutcomeType.NO_ROUTES_FOUND,
       message:
         'Smart Checkout did not find any funding routes to fulfill the transaction',
     };
+    // Keep external help out of executable routes and progress callbacks.
+    if (missingBridgeGas && availableRoutingOptions.bridgeGasHelp === 'bitpont') {
+      outcome.bridgeGasHelp = {
+        provider: 'bitpont',
+        fromBaseETH: 'https://www.bitpont.com/bridge/base/eth/ethereum/eth/',
+        fromBaseUSDC: 'https://www.bitpont.com/bridge/base/usdc/ethereum/eth/',
+      };
+    }
+    return outcome;
   }
 
   return {

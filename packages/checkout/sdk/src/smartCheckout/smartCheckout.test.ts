@@ -51,6 +51,31 @@ describe('smartCheckout', () => {
   });
 
   describe('smartCheckout', () => {
+    it.each([
+      [true, true, true, 'bitpont'],
+      [false, true, true, undefined],
+      [true, false, true, undefined],
+      [true, true, false, undefined],
+    ] as const)('checks production %s, bridge %s and swap %s before enabling gas help', async (
+      isProduction, bridge, swap, expected,
+    ) => {
+      const allowances = { sufficient: true, allowances: [] };
+      (hasERC20Allowances as jest.Mock).mockResolvedValue(allowances);
+      (hasERC721Allowances as jest.Mock).mockResolvedValue(allowances);
+      (hasERC1155Allowances as jest.Mock).mockResolvedValue(allowances);
+      (balanceCheck as jest.Mock).mockResolvedValue({ sufficient: false, balanceRequirements: [] });
+      (getAvailableRoutingOptions as jest.Mock).mockResolvedValue({ bridge, swap });
+
+      await smartCheckout(
+        { isProduction } as CheckoutConfiguration,
+        mockProvider,
+        [{ type: ItemType.NATIVE, amount: BigInt(1), isFee: false }],
+        undefined,
+        { bridgeGasHelp: 'bitpont' },
+      );
+      expect((routingCalculator as jest.Mock).mock.calls[0][3].bridgeGasHelp).toBe(expected);
+    });
+
     it('should return sufficient true with item requirements - ERC721 item', async () => {
       (hasERC20Allowances as jest.Mock).mockResolvedValue({
         sufficient: true,
