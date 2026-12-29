@@ -634,21 +634,25 @@ describe('bridgeRoute', () => {
         expect(route).toBeUndefined();
       });
 
-      it('should return undefined if not enough ETH on L1 for gas', async () => {
+      it.each([
+        { eth: undefined, notifications: 0 },
+        { eth: 0n, notifications: 1 },
+        { eth: 8n, notifications: 1 },
+      ])('reports gas help only for a known ETH shortfall (ETH balance $eth)', async ({ eth, notifications }) => {
         const onGasShortfall = jest.fn();
         const balances = new Map<ChainId, TokenBalanceResult>([
           [ChainId.SEPOLIA, {
             success: true,
             balances: [
-              {
-                balance: BigInt(8),
-                formattedBalance: '8',
+              ...(eth === undefined ? [] : [{
+                balance: eth,
+                formattedBalance: eth.toString(),
                 token: {
                   name: 'Sep Eth',
                   symbol: 'ETH',
                   decimals: 18,
                 },
-              },
+              }]),
               {
                 balance: BigInt(10),
                 formattedBalance: '10',
@@ -675,7 +679,7 @@ describe('bridgeRoute', () => {
         );
 
         expect(route).toBeUndefined();
-        expect(onGasShortfall).toHaveBeenCalledTimes(1);
+        expect(onGasShortfall).toHaveBeenCalledTimes(notifications);
       });
 
       it('should not return bridge route if ERC20 is not on bridge allowlist', async () => {

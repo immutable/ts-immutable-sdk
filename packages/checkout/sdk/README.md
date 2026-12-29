@@ -63,6 +63,8 @@ When an external wallet holds the ERC20 needed for a deposit but lacks ETH for E
 Smart Checkout can return two links to review a bridge from Base on Bitpont. Enable this only
 if you want to display the third-party option. It requires production, available bridge and swap
 options, and no existing funding route. Passport providers do not support this bridge.
+The wallet must have a reported ETH balance below the fee estimate. A reported zero
+qualifies. If the balance batch omits ETH, checkout leaves the links hidden.
 
 ```ts
 import { RoutingOutcomeType } from '@imtbl/sdk/checkout';
