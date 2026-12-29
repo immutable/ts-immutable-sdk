@@ -119,6 +119,7 @@ export const bridgeRoute = async (
   availableRoutingOptions: AvailableRoutingOptions,
   bridgeRequirement: BridgeRequirement,
   tokenBalanceResults: Map<ChainId, TokenBalanceResult>,
+  onGasShortfall?: () => void,
 ): Promise<BridgeFundingStep | undefined> => {
   if (!availableRoutingOptions.bridge) return undefined;
   const l1ChainId = getL1ChainId(config);
@@ -167,13 +168,12 @@ export const bridgeRoute = async (
     totalFees,
   } = feesFromBridge;
 
-  // If the user has no ETH to cover the bridge fees then bridge cannot be an option
-  if (!hasSufficientL1Eth(tokenBalanceResult, totalFees)) return undefined;
-
+  const canPayFees = hasSufficientL1Eth(tokenBalanceResult, totalFees);
+  const nativeETHBalance = tokenBalanceResult.balances
+    .find((balance) => isNativeToken(balance.token.address));
   // If the L1 representation of the requirement is ETH then find the ETH balance and check if the balance covers the delta
   if (isNativeToken(l1address)) {
-    const nativeETHBalance = tokenBalanceResult.balances
-      .find((balance) => isNativeToken(balance.token.address));
+    if (!canPayFees) return undefined;
 
     if (nativeETHBalance && nativeETHBalance.balance >= (
       bridgeRequirement.amount + totalFees
@@ -197,6 +197,14 @@ export const bridgeRoute = async (
   );
 
   if (erc20balance && erc20balance.balance >= bridgeRequirement.amount) {
+    if (!canPayFees) {
+      // The balance batch can omit both failed reads and zero balances.
+      // Only a reported ETH balance can justify suggesting a top-up.
+      if (bridgeRequirement.amount > 0n && nativeETHBalance && nativeETHBalance.balance >= 0n) {
+        onGasShortfall?.();
+      }
+      return undefined;
+    }
     const bridgeFees = constructFees(
       sourceChainGas,
       bridgeFee,

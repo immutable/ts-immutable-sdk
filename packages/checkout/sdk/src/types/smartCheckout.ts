@@ -711,6 +711,12 @@ export type NoRoutesFound = {
   type: RoutingOutcomeType.NO_ROUTES_FOUND;
   /** The message indicating why no funding routes were found. */
   message: string;
+  /** Optional external fee review for a shortfall of ETH on Ethereum. These links do not fund or execute checkout. */
+  bridgeGasHelp?: {
+    provider: 'bitpont';
+    fromBaseETH: string;
+    fromBaseUSDC: string;
+  };
 };
 
 /**
@@ -1008,6 +1014,8 @@ export type AvailableRoutingOptions = {
   swap?: boolean;
   /** If the user can use bridge */
   bridge?: boolean;
+  /** Opt in to external ETH top-up links when an otherwise funded mainnet ERC20 bridge lacks gas. */
+  bridgeGasHelp?: 'bitpont';
 };
 
 export type FundingRouteFeeEstimate =

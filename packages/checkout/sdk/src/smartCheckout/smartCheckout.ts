@@ -160,6 +160,10 @@ export const smartCheckout = async (
   if (routingOptions?.onRamp === false) availableRoutingOptions.onRamp = false;
   if (routingOptions?.swap === false) availableRoutingOptions.swap = false;
   if (routingOptions?.bridge === false) availableRoutingOptions.bridge = false;
+  if (!sufficient && config.isProduction && availableRoutingOptions.bridge && availableRoutingOptions.swap
+    && routingOptions?.bridgeGasHelp === 'bitpont') {
+    availableRoutingOptions.bridgeGasHelp = 'bitpont';
+  }
 
   if (onComplete) {
     processRoutes(

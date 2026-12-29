@@ -1228,6 +1228,52 @@ describe('routingCalculator', () => {
     });
   });
 
+  it('offers opt-in gas help only for a reported shortfall without a funding route', async () => {
+    const requirement = {
+      type: ItemType.ERC20,
+      sufficient: false,
+      delta: { balance: BigInt(1), formattedBalance: '1' },
+      required: { token: { address: '0xToken' } },
+    } as BalanceERC20Requirement;
+    const balances = { sufficient: false, balanceRequirements: [requirement] };
+    const onRoute = jest.fn();
+    const options = { bridge: true, swap: true, bridgeGasHelp: 'bitpont' as const };
+    const production = new CheckoutConfiguration(
+      { baseConfig: { environment: Environment.PRODUCTION } },
+      new HttpClient(),
+    );
+    (createReadOnlyProviders as jest.Mock).mockResolvedValue(new Map());
+    (getAllTokenBalances as jest.Mock).mockResolvedValue(new Map());
+    (allowListCheck as jest.Mock).mockResolvedValue({});
+    const shortfall: typeof bridgeRoute = async (_config, _providers, _options, _requirement, _balances, notify) => {
+      notify?.();
+      return undefined;
+    };
+    (bridgeRoute as jest.Mock).mockImplementationOnce(shortfall).mockImplementationOnce(shortfall)
+      .mockResolvedValueOnce(undefined);
+
+    const result = await routingCalculator(production, '0x123', balances, options, onRoute);
+    expect(result).toEqual(expect.objectContaining({
+      type: RoutingOutcomeType.NO_ROUTES_FOUND,
+      bridgeGasHelp: {
+        provider: 'bitpont',
+        fromBaseETH: 'https://www.bitpont.com/bridge/base/eth/ethereum/eth/',
+        fromBaseUSDC: 'https://www.bitpont.com/bridge/base/usdc/ethereum/eth/',
+      },
+    }));
+    expect(onRoute).not.toHaveBeenCalled();
+    const disabled = await routingCalculator(production, '0x123', balances, { bridge: true, swap: true });
+    expect(disabled).not.toHaveProperty('bridgeGasHelp');
+    const noShortfall = await routingCalculator(production, '0x123', balances, options);
+    expect(noShortfall).not.toHaveProperty('bridgeGasHelp');
+    (bridgeRoute as jest.Mock).mockImplementationOnce(shortfall);
+    (onRampRoute as jest.Mock).mockResolvedValueOnce({ type: FundingStepType.ONRAMP });
+    const funded = await routingCalculator(production, '0x123', balances, { ...options, onRamp: true }, onRoute);
+    expect(funded.type).toBe(RoutingOutcomeType.ROUTES_FOUND);
+    expect(funded).not.toHaveProperty('bridgeGasHelp');
+    expect(onRoute).toHaveBeenCalledTimes(1);
+  });
+
   it('should return no routes', async () => {
     const balanceRequirements = {
       sufficient: false,
